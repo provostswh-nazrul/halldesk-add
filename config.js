@@ -3,8 +3,8 @@
 // Halls can be added in the app: OfficeDesk > Change hall > "Administrator: add a hall". The added halls are kept
 // by the hall list server ("Hall list server.gs"); its web app link goes between the quotes on the next line.
 // Empty = no adding in the app; only the halls written in this file are used.
-window.HALLDESK_LIST_API = '';
-https://script.google.com/macros/s/AKfycbxmEDaepMX3PgF39HiBdBb1vLBvmOPcHsIhadftsVVv9w5k-69SVqjEVfE95v1UgbLf/exec
+window.HALLDESK_LIST_API = 'https://script.google.com/macros/s/AKfycbxmEDaepMX3PgF39HiBdBb1vLBvmOPcHsIhadftsVVv9w5k-69SVqjEVfE95v1UgbLf/exec';
+
 // The halls written in this file always work, even when the hall list server does not answer, and a link written
 // here cannot be changed from the app. Adding a hall by hand in this file still works too:
 //
