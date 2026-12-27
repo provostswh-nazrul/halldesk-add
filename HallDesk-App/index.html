@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#137f78">
+<title>Get the app · HallDesk</title>
+<link rel="icon" href="../icons/icon-192.png" type="image/png">
+<style>
+  :root { --bg: #f4f6f8; --card: #ffffff; --text: #1d2330; --muted: #5d6776; --line: #e1e5ea; --brand: #137f78; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #12161c; --card: #1c222b; --text: #e8ecf1; --muted: #9aa5b4; --line: #2c3440; --brand: #1a9d94; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  header { background: var(--brand); color: #fff; padding: 16px; }
+  header h1 { margin: 0; font-size: 19px; font-weight: 600; }
+  header div { font-size: 12px; opacity: .85; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin: 0 0 6px; }
+  ol { margin: 6px 0 0; padding-left: 20px; } li { margin: 4px 0; }
+  .btn { display: block; text-align: center; background: var(--brand); color: #fff; text-decoration: none; font-weight: 600;
+         padding: 12px; border-radius: 10px; margin: 8px 0 4px; }
+  .btn.alt { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
+  .muted { color: var(--muted); font-size: 13px; }
+  .sel { position: relative; margin: 10px 0 4px; }
+  .sel select { width: 100%; -webkit-appearance: none; appearance: none; font: 600 16px -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+                color: inherit; background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 40px 12px 12px; }
+  .sel:after { content: ""; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; margin-top: -6px;
+               border-right: 2.5px solid var(--muted); border-bottom: 2.5px solid var(--muted); transform: rotate(45deg); pointer-events: none; }
+  .btn[aria-disabled="true"] { opacity: .45; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HallDesk</h1>
+  <div>Halls of BUET, Dhaka 1000</div>
+</header>
+<main>
+  <div class="card">
+    <h2>Choose your hall</h2>
+    <div class="sel"><select id="hall" aria-label="Your hall"><option value="" disabled selected>Choose your hall…</option></select></div>
+    <a class="btn" id="open" href="../HallDesk.html" aria-disabled="true">Open HallDesk for my hall</a>
+    <p class="muted">Opens in this browser. To install the app, see below; it asks for your hall the first time.</p>
+  </div>
+  <div class="card">
+    <h2>Android phone</h2>
+    <a class="btn" href="HallDesk.apk" download>Download the Android app (1 MB)</a>
+    <ol>
+      <li>Download the app with the button above, or get the <b>HallDesk</b> app file (.apk) from your hall office. Soon it will also be on the <b>Google Play Store</b>. Already have it? This file updates it; no need to uninstall.</li>
+      <li>Open the downloaded file (tap the download notice, or open <b>Files → Downloads</b>).</li>
+      <li>If asked, allow <b>Install unknown apps</b> for your browser, then go back.</li>
+      <li>Tap <b>Install</b>. If Play Protect warns about an unknown developer, tap <b>More details → Install anyway</b>.</li>
+      <li>Open <b>HallDesk</b> from your home screen and choose your hall.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2>iPhone</h2>
+    <ol>
+      <li>In <b>Safari</b>, choose your hall above and tap <b>Open HallDesk for my hall</b>.</li>
+      <li>Tap <b>Share</b> → <b>Add to Home Screen</b> → <b>Add</b>.</li>
+    </ol>
+  </div>
+  <p class="muted">For the halls of BUET. Not part of BUET's official website. <a href="../privacy.html">Privacy policy</a></p>
+</main>
+<script src="../config.js"></script>
+<script src="../hall-list.js"></script>
+<script>
+  // The hall list from hall-list.js; only halls with a server can be chosen. "Open HallDesk for my hall"
+  // opens HallDesk.html?hall=CODE, which remembers the hall on this phone (hall.js).
+  (function () {
+    var sel = document.getElementById('hall'), go = document.getElementById('open');
+    var saved = ''; try { saved = localStorage.getItem('halldesk_hall') || ''; } catch (e) {}
+    function ready(h) { return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(h.api || ''); }
+    function draw() {
+      var picked = sel.value || saved;
+      while (sel.options.length > 1) sel.remove(1);
+      sel.selectedIndex = 0;
+      HallList.halls.forEach(function (h) {
+        var o = document.createElement('option');
+        o.value = h.code; o.textContent = h.name + (ready(h) ? '' : ' (not set up yet)');
+        o.disabled = !ready(h);
+        sel.appendChild(o);
+        if (ready(h) && h.code === picked) { o.selected = true; }
+      });
+    }
+    draw();
+    function update() {
+      var ok = !!sel.value;
+      go.setAttribute('aria-disabled', ok ? 'false' : 'true');
+      go.href = '../HallDesk.html' + (ok ? '?hall=' + encodeURIComponent(sel.value) : '');
+    }
+    sel.addEventListener('change', update);
+    go.addEventListener('click', function (e) { if (!sel.value) { e.preventDefault(); sel.focus(); } });
+    update();
+    HallList.onChange(function (changed) { if (changed) { draw(); update(); } });
+    HallList.refresh(true);
+  })();
+</script>
+</body>
+</html>

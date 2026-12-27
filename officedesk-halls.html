@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b4f7a">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>OfficeDesk · Add a hall</title>
+<link rel="icon" href="icons/supervisor-192.png" type="image/png">
+<style>
+  :root { --bg: #f4f6f8; --card: #ffffff; --text: #1d2330; --muted: #5d6776; --line: #e1e5ea; --brand: #0b4f7a; --bad: #b3261e; --good: #1c7a3e; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #12161c; --card: #1c222b; --text: #e8ecf1; --muted: #9aa5b4; --line: #2c3440; --brand: #2f7fb3; --bad: #ff8a80; --good: #6fd08c; } }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  header { background: var(--brand); color: #fff; padding: max(18px, calc(env(safe-area-inset-top) + 12px)) 16px 16px; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header div { font-size: 13px; opacity: .9; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin: 0 0 6px; }
+  p { margin: 6px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  label { display: block; font-weight: 600; font-size: 13px; margin: 10px 0 4px; }
+  input, textarea { width: 100%; font: 16px -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: inherit; background: var(--bg);
+                    border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 12px; }
+  textarea { min-height: 84px; resize: vertical; overflow-wrap: anywhere; }
+  button { font: 600 15px -apple-system, "Segoe UI", Roboto, Arial, sans-serif; border-radius: 10px; padding: 11px 14px; cursor: pointer; }
+  .btn { display: block; width: 100%; border: 0; background: var(--brand); color: #fff; margin-top: 10px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .small { font-size: 13px; padding: 6px 10px; background: transparent; border: 1px solid var(--line); color: var(--bad); }
+  .msg { min-height: 0; margin-top: 8px; font-size: 14px; }
+  .msg.bad { color: var(--bad); } .msg.good { color: var(--good); }
+  .found { border: 1.5px solid var(--brand); border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+  .found b { font-size: 16px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+  li:first-child { border-top: 0; }
+  li div { flex: 1; min-width: 0; }
+  a { color: var(--brand); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Add a hall</h1>
+  <div>For the HallDesk administrator only</div>
+</header>
+<main>
+  <form class="card" id="keyform">
+    <h2>Administrator code</h2>
+    <p class="muted">This is not your OfficeDesk code. It is asked each time and is not kept on this phone.</p>
+    <input id="key" type="password" autocomplete="off" data-lpignore="true" autocapitalize="characters" spellcheck="false" aria-label="Administrator code" placeholder="XXXX-XXXX-XXXX-XXXX">
+    <button class="btn" id="open" type="submit">Continue</button>
+    <div class="msg bad" id="keymsg" role="alert"></div>
+  </form>
+
+  <div id="manage" hidden>
+    <form class="card" id="linkform">
+      <h2>Connect a hall</h2>
+      <p class="muted">Paste the web app link the hall office sent you (or its whole ready-made line). The hall's name and code are read from its own server.</p>
+      <label for="link">Hall's web app link</label>
+      <textarea id="link" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec"></textarea>
+      <button class="btn" id="check" type="submit">Check the link</button>
+      <div class="msg" id="linkmsg" role="status"></div>
+      <div class="found" id="found" hidden>
+        <b id="foundname"></b>
+        <p class="muted" id="foundnote"></p>
+        <button class="btn" id="add" type="button"></button>
+      </div>
+    </form>
+    <div class="card">
+      <h2>Halls</h2>
+      <ul id="list"></ul>
+      <div class="msg" id="listmsg" role="status"></div>
+    </div>
+  </div>
+  <p class="muted"><a href="officedesk.html">Back to OfficeDesk</a></p>
+</main>
+<script src="config.js"></script>
+<script src="hall-list.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = '', found = null, removing = '';
+  function say(id, text, kind) { $(id).textContent = text || ''; $(id).className = 'msg ' + (kind || ''); }
+  function find(code) { return HallList.halls.filter(function (h) { return h.code === code; })[0]; }
+  function problem(e) { return e.noAnswer ? 'The hall list server did not answer. Check your internet and try again.' : e.message; }
+
+  if (!HallList.api) {
+    $('open').disabled = $('key').disabled = true;
+    say('keymsg', 'The hall list server is not connected yet: put its link in config.js (HALLDESK_LIST_API).', 'bad');
+  }
+
+  $('keyform').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!$('key').value.trim() || $('open').disabled) return;
+    $('open').disabled = true; say('keymsg', 'Checking…');
+    HallList.post(HallList.api, { action: 'check', key: $('key').value }).then(function (d) {
+      KEY = $('key').value; $('key').value = '';
+      HallList.use(d.halls);
+      $('keyform').hidden = true; $('manage').hidden = false; draw(); $('link').focus();
+    }).catch(function (err) { say('keymsg', problem(err), 'bad'); })
+      .finally(function () { $('open').disabled = false; });
+  });
+
+  function forget() { found = null; $('found').hidden = true; say('linkmsg'); }
+  $('link').addEventListener('input', forget);
+
+  $('linkform').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if ($('check').disabled) return;
+    forget();
+    var m = /https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/.exec($('link').value);
+    if (!m) { say('linkmsg', 'Paste the web app link. It starts with https://script.google.com/macros/s/ and ends with /exec.', 'bad'); return; }
+    var api = m[0], typed = $('link').value;
+    $('check').disabled = true; say('linkmsg', 'Asking the hall\'s server…');
+    HallList.post(api, { action: 'config' }).then(function (d) {
+      if ($('link').value !== typed) return;            // the box was changed meanwhile
+      var code = String(d.hallCode || '').trim().toUpperCase(), name = String(d.hall || '').trim().replace(/\s+/g, ' ');
+      if (!/^[A-Z]{2,6}$/.test(code) || code === 'REQ' || !name) {
+        say('linkmsg', 'This server has no hall name yet. In the hall\'s Google Sheet use HallDesk > Set up this hall, then check again.', 'bad'); return;
+      }
+      var h = find(code), twin = HallList.halls.filter(function (x) { return x.api === api && x.code !== code; })[0];
+      if (h && h.source === 'file') { say('linkmsg', h.name + ' (' + code + ') is already connected in config.js. It cannot be changed here.', 'bad'); return; }
+      if (twin) { say('linkmsg', 'This link is already used by ' + twin.name + '.', 'bad'); return; }
+      if (h && h.api === api) { say('linkmsg', h.name + ' (' + code + ') is already connected with this link.', 'good'); return; }
+      if (h && h.name.toLowerCase() !== name.toLowerCase()) {
+        say('linkmsg', 'The code ' + code + ' belongs to ' + h.name + ', but this link is for ' + name + '. The hall must choose another code in its Sheet.', 'bad'); return;
+      }
+      found = { code: code, name: h ? h.name : name, api: api, replace: !!(h && h.api) };
+      $('foundname').textContent = found.name + ' (' + code + ')';
+      $('foundnote').textContent = found.replace
+        ? 'This hall already has a different link. Replace it only if the hall office told you its link changed.'
+        : 'The server answers. Students\' requests for this hall will go to this link, so add it only if the hall office sent it to you.';
+      $('add').textContent = found.replace ? 'Replace the link' : 'Add this hall';
+      $('found').hidden = false; say('linkmsg');
+    }).catch(function (err) {
+      say('linkmsg', err.noAnswer
+        ? 'No answer from this link. In the hall\'s script, the web app must be deployed with Execute as: Me and Who has access: Anyone.'
+        : 'The hall\'s server answered: ' + err.message, 'bad');
+    }).finally(function () { $('check').disabled = false; });
+  });
+
+  $('add').addEventListener('click', function () {
+    if (!found || $('add').disabled) return;
+    var f = found; $('add').disabled = true; say('linkmsg', 'Saving…');
+    HallList.post(HallList.api, { action: 'save', key: KEY, code: f.code, name: f.name, api: f.api, replace: f.replace }).then(function (d) {
+      HallList.use(d.halls); $('link').value = ''; forget(); draw();
+      say('linkmsg', f.name + (f.replace ? ': link replaced.' : ' is added. It can now be chosen in HallDesk and OfficeDesk.'), 'good');
+    }).catch(function (err) { say('linkmsg', problem(err), 'bad'); })
+      .finally(function () { $('add').disabled = false; });
+  });
+
+  function draw() {
+    $('list').textContent = '';
+    HallList.halls.forEach(function (h) {
+      var li = document.createElement('li'), box = document.createElement('div'), note = document.createElement('div');
+      box.textContent = h.name + ' (' + h.code + ')';
+      note.className = 'muted';
+      note.textContent = h.source === 'file' ? 'Connected (config.js)' : (h.source === 'app' ? 'Connected (added here)' : 'Not set up yet');
+      box.appendChild(note); li.appendChild(box);
+      if (h.source === 'app') {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'small'; b.textContent = removing === h.code ? 'Tap again to disconnect' : 'Disconnect';
+        b.onclick = function () { remove(h, b); };
+        li.appendChild(b);
+      }
+      $('list').appendChild(li);
+    });
+  }
+  // Two taps. Only the link is taken off the list; the hall's Sheet and requisitions are not touched.
+  function remove(h, b) {
+    if (removing !== h.code) {
+      removing = h.code; draw();
+      say('listmsg', 'After this, ' + h.name + ' can no longer be chosen in the apps. Its Google Sheet and requisitions stay as they are.');
+      return;
+    }
+    removing = ''; b.disabled = true; say('listmsg', 'Saving…');
+    HallList.post(HallList.api, { action: 'remove', key: KEY, code: h.code }).then(function (d) {
+      HallList.use(d.halls); say('listmsg', h.name + ' is disconnected.', 'good');
+    }).catch(function (err) { say('listmsg', problem(err), 'bad'); }).finally(draw);
+  }
+})();
+</script>
+</body>
+</html>
