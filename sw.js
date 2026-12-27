@@ -1,7 +1,7 @@
 // Service worker: keeps the app screens on the phone so they open instantly and
 // still open without internet. Requests to the Apps Script API are never cached.
 // When you change any file, raise the version number below so phones pick it up.
-var VERSION = 'halldesk-v33';
+var VERSION = 'halldesk-v39';
 // Another copy of this site in another folder of the same address (a trial) keeps its own saved files.
 var FOLDER = new URL('./', self.location.href).pathname;
 var MARK = FOLDER === '/halldesk/' ? '' : '@' + FOLDER;
